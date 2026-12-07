@@ -1,0 +1,32 @@
+== venv-distro-rustc
+pip 26.3 from WORK/venv-distro-rustc/lib64/python3.14/site-packages/pip (python 3.14)
+maturin==1.16.0
+pip==26.3
+pyprobe-rs==0
+wheel maturin-1.16.0.dist-info: maturin (1.16.0) py3-none-manylinux2010_x86_64 py3-none-manylinux_2_12_x86_64 py3-none-musllinux_1_1_x86_64 
+wheel pip-26.3.dist-info: flit 4.2.0 py3-none-any 
+wheel pyprobe_rs-0.dist-info: maturin (1.16.0) cp314-cp314-linux_x86_64 
+== venv-upstream-rustc
+pip 26.3 from WORK/venv-upstream-rustc/lib64/python3.14/site-packages/pip (python 3.14)
+maturin==1.16.0
+pip==26.3
+pyprobe-rs==0
+wheel maturin-1.16.0.dist-info: maturin (1.16.0) py3-none-manylinux2010_x86_64 py3-none-manylinux_2_12_x86_64 py3-none-musllinux_1_1_x86_64 
+wheel pip-26.3.dist-info: flit 4.2.0 py3-none-any 
+wheel pyprobe_rs-0.dist-info: maturin (1.16.0) cp314-cp314-linux_x86_64 
+== Cargo.lock
+heck 0.5.0
+libc 0.2.191
+once_cell 1.21.4
+portable-atomic 1.15.0
+proc-macro2 1.0.107
+pyo3 0.30.1
+pyo3-build-config 0.30.1
+pyo3-ffi 0.30.1
+pyo3-macros 0.30.1
+pyo3-macros-backend 0.30.1
+pyprobe-rs 0.0.0
+quote 1.0.47
+syn 3.0.10
+target-lexicon 0.13.6
+unicode-ident 1.0.27

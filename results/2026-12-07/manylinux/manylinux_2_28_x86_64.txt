@@ -1,0 +1,13 @@
+image_ref: quay.io/pypa/manylinux_2_28_x86_64@sha256:d325f4e0a9735c2dd2f37e20ebd5e3c062ad21de0f33cdb8b932d094662f0c05
+image: AlmaLinux 8.10 (Cerulean Leopard) manylinux_2_28_x86_64
+gcc (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)
+GNU ld version 2.41-4.el8_10.1
+/lib/../lib64/crti.o: x86 feature: IBT, SHSTK
+/lib/../lib64/crtn.o: x86 feature: IBT, SHSTK
+/opt/rh/gcc-toolset-14/root/usr/lib/gcc/x86_64-redhat-linux/14/crtbeginS.o: x86 feature: IBT, SHSTK
+/opt/rh/gcc-toolset-14/root/usr/lib/gcc/x86_64-redhat-linux/14/crtendS.o: x86 feature: IBT, SHSTK
+built with -fcf-protection: x86 feature: IBT, SHSTK
+built with -fcf-protection, linked with -z ibt -z shstk: x86 feature: IBT, SHSTK
+built with -fcf-protection=none, linked with -z ibt -z shstk: x86 feature: IBT, SHSTK
+built with no flag and a spec file that adds -fcf-protection: x86 feature: IBT, SHSTK
+built with no flag and a spec file that adds -fcf-protection and -z ibt -z shstk: x86 feature: IBT, SHSTK

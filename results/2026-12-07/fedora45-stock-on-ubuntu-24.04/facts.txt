@@ -1,0 +1,28 @@
+env=fedora45-stock-on-ubuntu-24.04
+cpu=AMD EPYC 9V74 80-Core Processor
+cpu_family_model=25/17
+user_shstk=yes
+kernel=7.0.0-1020-azure
+os=Fedora Linux 45 (Container Image)
+glibc=glibc-2.44-2.fc45.x86_64
+glibc_from_repo=eaedae6a96d848f4a879b590bf50f804
+gcc=gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+readelf=GNU readelf version 2.47.20260726
+bare_compile_marked=gcc no
+bare_compile_marked=clang no
+rpm_build_cflags=-O2 -flto=auto -ffat-lto-objects -fexceptions -g -grecord-gcc-switches -pipe -Wall -Werror=format-security -Wp,-U_FORTIFY_SOURCE,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -specs=/usr/lib/rpm/redhat/redhat-hardened-cc1 -fstack-protector-strong -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1  -m64 -march=x86-64 -mtune=generic -fasynchronous-unwind-tables -fstack-clash-protection -fcf-protection -mtls-dialect=gnu2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  
+Seccomp:	2
+Seccomp_filters:	1
+github_run=hexproofdev/python-shadow-stacks 47725321564 1d86c6b54af1f779158cc745aa411453e844885a
+measured_utc=2026-12-07T00:53:44Z
+python=Python 3.14.10 (main, Nov  9 2026, 00:00:00) [GCC 16.2.1 20261029 (Red Hat 16.2.1-3)] 
+python_binary=/usr/bin/python3.14 marked=yes
+python_needs=/lib64/libpython3.14.so.1.0 marked=yes
+python_needs=/lib64/libc.so.6 marked=yes
+python_needs=/lib64/libm.so.6 marked=yes
+python_loader=/lib64/ld-linux-x86-64.so.2 marked=yes
+sysconfig_CFLAGS=-fno-strict-overflow -Wsign-compare -DDYNAMIC_ANNOTATIONS_ENABLED=1 -DNDEBUG -fexceptions -fcf-protection -fexceptions -fcf-protection -fexceptions -fcf-protection   -O3
+interpreter_marked=yes
+control=valid (marked=yes unset=hijacked off=hijacked permissive=blocked on=blocked hwcaps-only=blocked on-no-hwcaps=hijacked): the rows count
+on_needs_hwcaps=yes
+cases=80 expected=80 objects_missing=none ok_no_shstk_rows=32

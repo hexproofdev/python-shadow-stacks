@@ -1,0 +1,28 @@
+env=host-ubuntu-24.04
+cpu=AMD EPYC 9V74 80-Core Processor
+cpu_family_model=25/17
+user_shstk=yes
+kernel=7.0.0-1020-azure
+os=Ubuntu 24.04.5 LTS
+glibc=libc6 2.39-0ubuntu8.12
+gcc=gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+readelf=GNU readelf (GNU Binutils for Ubuntu) 2.42
+bare_compile_marked=gcc yes
+bare_compile_marked=clang no
+Seccomp:	0
+Seccomp_filters:	0
+runner_image=ubuntu24 20261129.29.1
+github_run=hexproofdev/python-shadow-stacks 47725321564 1d86c6b54af1f779158cc745aa411453e844885a
+measured_utc=2026-12-07T00:53:18Z
+python=Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0] 
+python_binary=/usr/bin/python3.12 marked=no
+python_needs=/lib/x86_64-linux-gnu/libm.so.6 marked=yes
+python_needs=/lib/x86_64-linux-gnu/libz.so.1 marked=yes
+python_needs=/lib/x86_64-linux-gnu/libexpat.so.1 marked=yes
+python_needs=/lib/x86_64-linux-gnu/libc.so.6 marked=yes
+python_loader=/lib64/ld-linux-x86-64.so.2 marked=yes
+sysconfig_CFLAGS=-fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall
+interpreter_marked=no: its processes start without a shadow stack unless a setting forces one; a row that reads ok-no-shstk tested nothing
+control=valid (marked=yes unset=hijacked off=hijacked permissive=blocked on=blocked hwcaps-only=blocked on-no-hwcaps=hijacked): the rows count
+on_needs_hwcaps=yes
+cases=80 expected=80 objects_missing=none ok_no_shstk_rows=80

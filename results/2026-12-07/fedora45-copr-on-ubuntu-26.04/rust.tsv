@@ -1,0 +1,27 @@
+env	test	object	shstk_marked	setting	threads	rc	outcome	features_before_after	stderr_bytes	control
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	unset	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	off	0	0	hijacked	none	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	permissive	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	on	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	hwcaps-only	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	on-no-hwcaps	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	unset	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	unset	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	permissive	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	permissive	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	hwcaps-only	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-distro-rustc	yes	hwcaps-only	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	unset	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	unset	1	1	ImportError: pyprobe_rs.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	438	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	permissive	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	permissive	1	1	ImportError: pyprobe_rs.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	438	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	hwcaps-only	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	maturin-upstream-rustc	no	hwcaps-only	1	1	ImportError: pyprobe_rs.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	438	valid

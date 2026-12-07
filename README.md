@@ -6,11 +6,40 @@ An object is marked when it carries the SHSTK property in its `.note.gnu.propert
 
 ## What the runs showed
 
-The sections below say how each part works and where its files are.
+The workflow ran on 2026-12-07 and the inventory on 2026-12-06. The sections below say how each part works and where its files are.
+
+### An unmarked extension under each glibc setting
+
+These are the cases on a host that enforces shadow stacks, with a marked interpreter. The unmarked extensions were the PyPI wheels of markupsafe, msgpack and greenlet, a Rust module built with upstream's stable rustc and, on Fedora, a local meson-python build. Ubuntu's `gcc` adds `-fcf-protection` with no flag given, so that build is marked there.
+
+`unset` sets no tunable. `off`, `permissive` and `on` are the modes of `glibc.cpu.x86_shstk`. `hwcaps-only` leaves the mode at the default the glibc was built with. The test glibc is the one of Fedora's [shadow-stack Change](https://fedoraproject.org/wiki/Changes/ShadowStack).
+
+| Setting | Fedora 45's own glibc 2.44, Ubuntu 26.04's 2.43 | test glibc 2.44.9000 |
+|---|---|---|
+| `unset` | no shadow stack | imported, shadow stack switched off; refused if a second thread was running |
+| `off` | no shadow stack | no shadow stack |
+| `permissive` | imported, shadow stack switched off; refused if a second thread was running | imported, shadow stack switched off; refused if a second thread was running |
+| `hwcaps-only` | refused, with or without a second thread | imported, shadow stack switched off; refused if a second thread was running |
+| `on` | imported, shadow stack stayed on | imported, shadow stack stayed on |
+
+"Refused" is the `ImportError` that ends `rebuild shared object with SHSTK support enabled`. The marked extensions, greenlet aside, imported and ran with the shadow stack on under every setting that starts one.
+
+### Crashes
+
+What crashed, each time killed at the call into greenlet:
+- greenlet built from source, which is marked, under every setting that starts a shadow stack;
+- the greenlet wheel from PyPI, which is unmarked, under `on`;
+- Fedora's `python3-greenlet` package under `on`, the only setting that gave its interpreter a shadow stack.
+
+No other case crashed.
+
+### The manylinux images
+
+In manylinux2014 the four startup files that `gcc` passes to the linker for every shared library carry no note, and a library compiled with `-fcf-protection` comes out unmarked, whether the flag comes from the command line or from a gcc spec file. In manylinux_2_28 and manylinux_2_34 the files and the library are marked either way. In all three, linking with `-z ibt -z shstk` marks the library, from the command line or from the spec file.
 
 ### PyPI wheels
 
-Of the 15,000 most-downloaded PyPI projects, 2,148 had a manylinux x86_64 wheel that was read on 2026-12-06.
+Of the 15,000 most-downloaded PyPI projects, 2,148 had a manylinux x86_64 wheel that was read.
 - 1,659 of the 2,148 wheels hold an extension module.
 - 25 of the 1,659 have every extension module marked, and 19 of those 25 have every other object in the wheel marked too.
 - By the tool that wrote the wheel: setuptools 15 of 929, scikit-build-core 2 of 158, meson-python 0 of 46, maturin 0 of 451.
@@ -95,6 +124,23 @@ podman run --rm -v "$PWD/shstk:/k:ro,z" -v "$PWD/out-copr:/o:z" -e PYTHON=python
 
 `.github/workflows/shstk.yml` runs the three scripts in Fedora 45 containers on GitHub's runners, and `run.sh` on the runners themselves. It also runs `manylinux/link.sh` (below) in the three manylinux images. A job cannot choose its host, and a host may not enforce shadow stacks. A job whose `run.sh` control failed ends with a warning and stays green; check each job's facts files. A valid control is not enough either: a job whose interpreter is unmarked can test nothing.
 
+### The workflow run of 2026-12-07
+
+`results/2026-12-07/` holds the files of [workflow run 47725321564](https://github.com/hexproofdev/python-shadow-stacks/actions/runs/47725321564) on commit `1d86c6b`, one directory per job, as each job uploaded them. Two jobs first landed on a host that does not enforce shadow stacks, an Intel Xeon 6975P-C each time, and were re-run until their control was valid; their files are those of the last attempt. Every control here is valid.
+
+How many cases of each script started with a shadow stack:
+
+| Job | CPU | glibc | `run.sh` | `pkgs.sh` | `rust.sh` |
+|---|---|---|---|---|---|
+| `host-ubuntu-24.04` | AMD EPYC 9V74 | 2.39-0ubuntu8.12 | 0 of 80 | not run | not run |
+| `host-ubuntu-26.04` | AMD EPYC 7763 | 2.43-2ubuntu2.7 | 48 of 80 | not run | not run |
+| `fedora45-stock-on-ubuntu-24.04` | AMD EPYC 9V74 | 2.44-2.fc45 | 48 of 80 | 16 of 80 | 12 of 20 |
+| `fedora45-stock-on-ubuntu-26.04` | AMD EPYC 9V45 | 2.44-2.fc45 | 48 of 80 | 16 of 80 | 12 of 20 |
+| `fedora45-copr-on-ubuntu-24.04` | AMD EPYC 7763 | 2.44.9000-99.fc45 | 64 of 80 | 16 of 80 | 16 of 20 |
+| `fedora45-copr-on-ubuntu-26.04` | AMD EPYC 7763 | 2.44.9000-99.fc45 | 64 of 80 | 16 of 80 | 16 of 20 |
+
+The two Fedora jobs of each glibc have the same rows. The counts of `pkgs.sh` and of `host-ubuntu-24.04` are low because the interpreter is unmarked, as described above: under Fedora's `python3` 3.15 only the cases under `on` had a shadow stack, and under Ubuntu 24.04's `python3` none had, under `on` either. That job's control and facts stand.
+
 ### Reading the result files
 
 Each script writes a facts file and rows: `facts.txt` and `results.tsv`, `pkgs-facts.txt` and `pkgs.tsv`, `rust-facts.txt` and `rust.tsv`.
@@ -133,7 +179,7 @@ for i in manylinux2014_x86_64 manylinux_2_28_x86_64 manylinux_2_34_x86_64; do
 done
 ```
 
-The workflow runs `link.sh` in the three images, each pinned by digest.
+The workflow runs `link.sh` in the three images, each pinned by digest. `results/2026-12-07/manylinux/` holds the output of that run; the first line of each file names the image.
 
 ## Shadow-stack marking in PyPI wheels (`inventory/`)
 

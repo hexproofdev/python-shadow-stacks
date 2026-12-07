@@ -1,0 +1,87 @@
+env	test	object	shstk_marked	setting	threads	rc	outcome	features_before_after	stderr_bytes	control
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	unset	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	off	0	0	hijacked	none	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	permissive	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	on	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	hwcaps-only	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	control	hijack	yes	on-no-hwcaps	0	139	blocked	shstk 	-	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	unset	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	unset	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	permissive	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	permissive	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	hwcaps-only	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	interpreter	yes	hwcaps-only	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	unset	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	unset	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	permissive	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	permissive	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	hwcaps-only	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	setuptools-local	yes	hwcaps-only	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	unset	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	unset	1	1	ImportError: pyprobe_ms.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	258	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	permissive	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	permissive	1	1	ImportError: pyprobe_ms.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	258	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	hwcaps-only	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local	no	hwcaps-only	1	1	ImportError: pyprobe_ms.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	258	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	unset	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	unset	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	permissive	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	permissive	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	hwcaps-only	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	meson-python-local+CFLAGS	yes	hwcaps-only	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	unset	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	unset	1	1	ImportError: _speedups.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	283	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	permissive	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	permissive	1	1	ImportError: _speedups.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	283	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	hwcaps-only	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	markupsafe-wheel	no	hwcaps-only	1	1	ImportError: _speedups.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	283	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	unset	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	unset	1	1	ImportError: _cmsgpack.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	277	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	permissive	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	permissive	1	1	ImportError: _cmsgpack.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	277	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	on	0	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	on	1	0	ok	shstk>shstk	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	hwcaps-only	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	msgpack-wheel	no	hwcaps-only	1	1	ImportError: _cmsgpack.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	277	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	unset	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	unset	1	1	ImportError: _greenlet.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	475	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	permissive	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	permissive	1	1	ImportError: _greenlet.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	475	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	on	0	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	on	1	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	hwcaps-only	0	0	ok-shstk-off	shstk>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-wheel	no	hwcaps-only	1	1	ImportError: _greenlet.cpython-314-x86_64-linux-gnu.so: rebuild shared object with SHSTK support enabled	shstk>-	475	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	unset	0	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	unset	1	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	off	0	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	off	1	0	ok-no-shstk	none>none	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	permissive	0	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	permissive	1	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	on	0	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	on	1	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	hwcaps-only	0	139	SIGSEGV at call	shstk>-	0	valid
+fedora45-copr-on-ubuntu-26.04	import	greenlet-source	yes	hwcaps-only	1	139	SIGSEGV at call	shstk>-	0	valid
