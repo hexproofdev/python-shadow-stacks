@@ -4,6 +4,8 @@ Scripts that measure how x86_64 user shadow stacks interact with Python extensio
 
 An object is marked when it carries the SHSTK property in its `.note.gnu.property` section. The compiler writes it when given `-fcf-protection`, and the linker keeps it only if every object it links has it. glibc reads that property to decide whether a process gets a shadow stack.
 
+Fedora plans to enable shadow stacks in Fedora 46 ([Change](https://fedoraproject.org/wiki/Changes/ShadowStack)), and FESCo approved that on the condition that PyPI wheel compatibility is fixed before the contingency deadline ([ticket 3636](https://forge.fedoraproject.org/fesco/tickets/issues/3636)). These scripts measure where that stands.
+
 ## What the runs showed
 
 The workflow ran on 2026-12-07 and the inventory on 2026-12-06. The sections below say how each part works and where its files are.
@@ -12,7 +14,7 @@ The workflow ran on 2026-12-07 and the inventory on 2026-12-06. The sections bel
 
 These are the cases on a host that enforces shadow stacks, with a marked interpreter. The unmarked extensions were the PyPI wheels of markupsafe, msgpack and greenlet, a Rust module built with upstream's stable rustc and, on Fedora, a local meson-python build. Ubuntu's `gcc` adds `-fcf-protection` with no flag given, so that build is marked there.
 
-`unset` sets no tunable. `off`, `permissive` and `on` are the modes of `glibc.cpu.x86_shstk`. `hwcaps-only` leaves the mode at the default the glibc was built with. The test glibc is the one of Fedora's [shadow-stack Change](https://fedoraproject.org/wiki/Changes/ShadowStack).
+`unset` sets no tunable. `off`, `permissive` and `on` are the modes of `glibc.cpu.x86_shstk`. `hwcaps-only` leaves the mode at the default the glibc was built with. The test glibc is the one of Fedora's Change; its default is `permissive`, by its package changelog ("x86_64: Activate CET in permissive mode (RHBZ#2458434)").
 
 | Setting | Fedora 45's own glibc 2.44, Ubuntu 26.04's 2.43 | test glibc 2.44.9000 |
 |---|---|---|
@@ -22,11 +24,13 @@ These are the cases on a host that enforces shadow stacks, with a marked interpr
 | `hwcaps-only` | refused, with or without a second thread | imported, shadow stack switched off; refused if a second thread was running |
 | `on` | imported, shadow stack stayed on | imported, shadow stack stayed on |
 
-"Refused" is the `ImportError` that ends `rebuild shared object with SHSTK support enabled`. The marked extensions, greenlet aside, imported and ran with the shadow stack on under every setting that starts one.
+"Refused" is the `ImportError` that ends `rebuild shared object with SHSTK support enabled`. The switch-off is silent: exit status 0 and nothing on stderr, in all 43 such cases. `on` does not refuse: the glibc manual says it "always turns on SHSTK regardless of whether SHSTK is enabled in the executable and its dependent shared libraries" ([manual](https://sourceware.org/glibc/manual/latest/html_node/Hardware-Capability-Tunables.html)).
+
+The marked extensions, greenlet aside, imported and ran with the shadow stack on under every setting that starts one.
 
 ### Crashes
 
-What crashed, each time killed at the call into greenlet:
+greenlet switches stacks itself, and its shadow-stack support is an open request ([greenlet#454](https://github.com/python-greenlet/greenlet/issues/454)). What crashed, each time killed at the call into greenlet:
 - greenlet built from source, which is marked, under every setting that starts a shadow stack;
 - the greenlet wheel from PyPI, which is unmarked, under `on`;
 - Fedora's `python3-greenlet` package under `on`, the only setting that gave its interpreter a shadow stack.
@@ -41,10 +45,14 @@ In manylinux2014 the four startup files that `gcc` passes to the linker for ever
 
 Of the 15,000 most-downloaded PyPI projects, 2,148 had a manylinux x86_64 wheel that was read.
 - 1,659 of the 2,148 wheels hold an extension module.
-- 25 of the 1,659 have every extension module marked, and 19 of those 25 have every other object in the wheel marked too.
+- 25 of the 1,659 have every extension module marked, and 19 of those 25 have every other object in the wheel marked too. numpy, pandas, cryptography, pydantic-core and greenlet are among those with no marked object.
 - By the tool that wrote the wheel: setuptools 15 of 929, scikit-build-core 2 of 158, meson-python 0 of 46, maturin 0 of 451.
 - 582 of the 1,659 carry the compiler string of the manylinux2014 image.
-- 499 of the 1,659 have Rust in the wheel, and none of those has every extension module marked.
+- 499 of the 1,659 have Rust in the wheel, and none of those has every extension module marked. Upstream's stable rustc does not emit the note, because the flag for it is still unstable ([rust#93754](https://github.com/rust-lang/rust/issues/93754)). Fedora's rustc emits it by default ([packaging commit](https://src.fedoraproject.org/rpms/rust/c/20d7dc90f16d8870a467634d0357c2cabba93803) of 2026-07-22): the same PyO3 module came out marked with Fedora's rustc 1.100.0 and unmarked with rustup's stable 1.100.1.
+
+### Local builds
+
+On Fedora, `gcc` and `clang` add `-fcf-protection` only inside RPM builds. Fedora's Python records the flag in `sysconfig`, with `-fexceptions`; since Fedora 39 those are the only flags Fedora adds there ([Change](https://fedoraproject.org/wiki/Changes/Python_Extension_Flags_Reduction)). setuptools passes them on and meson-python does not: the same C function came out marked from setuptools and unmarked from meson-python, and marked from meson-python once `CFLAGS=-fcf-protection` was set. Ubuntu's `gcc` adds the flag with no flag given, so both builds are marked there; its `clang` does not.
 
 ## Shadow stacks and Python extensions (`shstk/`)
 
@@ -95,7 +103,7 @@ The verdict is in the facts file (`facts.txt`, `pkgs-facts.txt`, `rust-facts.txt
 
 `PYTHON` names the interpreter for `run.sh` and `rust.sh`, default `python3`. It must itself be marked, along with every library it links, or its processes start without a shadow stack unless `on` forces one. `on` did so for Fedora's Python 3.15, whose library is unmarked, and did not for Ubuntu 24.04's Python 3.12, whose binary is. The facts file records the marking of each and sums it up as `interpreter_marked`.
 
-On Fedora 45, `python3.14` is marked. The system `python3` is 3.15, and its `libpython3.15.so.1.0` is not marked. `pkgs.sh` always uses the system `python3`, so there only the rows under `on` test anything, and the rest read `ok-no-shstk`. The scripts record that the library is unmarked, not why; [cpython#149697](https://github.com/python/cpython/issues/149697) describes one cause in builds with the JIT.
+On Fedora 45, `python3.14` is marked. The system `python3` is 3.15, and its `libpython3.15.so.1.0` is not marked. `pkgs.sh` always uses the system `python3`, so there only the rows under `on` test anything, and the rest read `ok-no-shstk`. The scripts record that the library is unmarked, not why; [cpython#149697](https://github.com/python/cpython/issues/149697) describes one cause in builds with the JIT, and Fedora's patch for it is an [open pull request](https://github.com/fedora-python/cpython/pull/149).
 
 ### Running it
 
