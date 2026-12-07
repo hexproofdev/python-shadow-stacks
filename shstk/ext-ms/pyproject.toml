@@ -1,0 +1,7 @@
+[build-system]
+requires = ["meson-python"]
+build-backend = "mesonpy"
+
+[project]
+name = "pyprobe-ms"
+version = "0"

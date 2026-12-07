@@ -1,0 +1,174 @@
+# Shadow stacks and Python extensions on GitHub's x86_64 runners.
+#
+# A runner host may not let a process enforce a user shadow stack, and a job cannot choose its
+# host. Every job therefore runs a control first and records the CPU and the verdict in its
+# facts file and in every row. A job whose control failed ends with a warning that quotes the
+# control's line, and none of its rows count. A job fails if a build or an install failed.
+#
+# In a Fedora 45 container, with Fedora's glibc and with the shadow-stack test glibc from the
+# Change's COPR:
+#   shstk/run.sh   under python3.14: local builds, PyPI wheels and greenlet under each setting
+#   shstk/pkgs.sh  under the system python3: Fedora's own RPM extensions
+#   shstk/rust.sh  under python3.14: one Rust extension built with Fedora's and upstream's rustc
+# On the runner itself (Ubuntu 24.04 and 26.04): shstk/run.sh with the system python3.
+#
+# In the three manylinux x86_64 images: manylinux/link.sh, which only builds a library and reads
+# its marking, so it needs no control and gives the same output on any host.
+#
+# The container images are pinned by digest; dnf, the COPR, PyPI, crates.io and rustup still
+# move, so a run belongs to its day, and the facts and versions files record what was installed.
+name: shstk
+
+on:
+  push:
+    branches: [main]
+    paths: ["shstk/**", "manylinux/**", ".github/workflows/shstk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    name: host, ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 30
+    env:
+      ENV_NAME: host-${{ matrix.label }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-dev python3-venv binutils gcc g++ clang
+      - name: run.sh
+        run: |
+          rc=0
+          sh shstk/run.sh "$ENV_NAME" "$RUNNER_TEMP/out" || rc=$?
+          if [ "$rc" -eq 3 ]; then
+            echo "::warning::$(grep '^control=' "$RUNNER_TEMP/out/facts.txt")"
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shstk-host-${{ matrix.label }}
+          path: ${{ runner.temp }}/out
+
+  fedora:
+    name: fedora 45, ${{ matrix.glibc }} glibc, on ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        glibc: [stock, copr]
+        label: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.label }}
+    # fedora:45 as of 2026-12-06
+    container: registry.fedoraproject.org/fedora@sha256:d43052516a129d5623a3d294272a4af345b33fa6668d28e59be16eefde1bed5c
+    timeout-minutes: 60
+    env:
+      PYTHON: python3.14
+      GLIBC: ${{ matrix.glibc }}
+      ENV_NAME: fedora45-${{ matrix.glibc }}-on-${{ matrix.label }}
+    steps:
+      - name: packages
+        run: dnf -y -q install git gcc gcc-c++ clang binutils python3.14 python3.14-devel rust cargo redhat-rpm-config findutils util-linux
+      - name: the COPR's shadow-stack glibc
+        if: matrix.glibc == 'copr'
+        run: |
+          dnf -y -q install dnf5-plugins
+          dnf -y copr enable submachine/glibc-x86_64-SHSTK-Testing
+          dnf -y upgrade --refresh 'glibc*'
+      - name: the glibc under test is the one the job is named for
+        run: |
+          from=$(dnf -q repoquery --installed --qf '%{from_repo}\n' glibc | head -n 1)
+          rpm -q glibc
+          echo "from_repo=$from"
+          case "$GLIBC:$from" in
+            copr:*submachine:glibc-x86_64-SHSTK-Testing) ;;
+            copr:*) echo "::error::the COPR glibc is not installed"; exit 1 ;;
+            stock:*submachine*) echo "::error::the stock job has the COPR glibc"; exit 1 ;;
+            stock:?*) ;;
+            *) echo "::error::could not tell which repository glibc came from"; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: run.sh
+        run: |
+          rc=0
+          sh shstk/run.sh "$ENV_NAME" "$RUNNER_TEMP/out" || rc=$?
+          if [ "$rc" -eq 3 ]; then
+            echo "::warning::$(grep '^control=' "$RUNNER_TEMP/out/facts.txt")"
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+      - name: pkgs.sh, Fedora's own packages
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          sh shstk/pkgs.sh "$ENV_NAME" "$RUNNER_TEMP/out" || rc=$?
+          # 3 is a failed control, which the run.sh step has already warned about.
+          [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ] || exit "$rc"
+      - name: rust.sh, one Rust extension built with two toolchains
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          sh shstk/rust.sh "$ENV_NAME" "$RUNNER_TEMP/out" || rc=$?
+          [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ] || exit "$rc"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shstk-fedora45-${{ matrix.glibc }}-on-${{ matrix.label }}
+          path: ${{ runner.temp }}/out
+
+  manylinux:
+    name: ${{ matrix.image }}, startup files and one library
+    strategy:
+      fail-fast: false
+      matrix:
+        # The images tagged latest on 2026-12-06.
+        include:
+          - image: manylinux2014_x86_64
+            digest: sha256:e5a06e1a1f3c9a10a9521f5885fda1261e061d41110b74290c35696c1bb83820
+          - image: manylinux_2_28_x86_64
+            digest: sha256:d325f4e0a9735c2dd2f37e20ebd5e3c062ad21de0f33cdb8b932d094662f0c05
+          - image: manylinux_2_34_x86_64
+            digest: sha256:4519de172a72ded5d62b72c59c1fb4e084fe88254b354c79e5f6cc5742d50aab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NAME: ${{ matrix.image }}
+      IMAGE: quay.io/pypa/${{ matrix.image }}@${{ matrix.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image runs under docker and not as the job's container: the actions need a newer
+      # glibc than manylinux2014 has.
+      - name: the image
+        run: docker pull -q "$IMAGE"
+      - name: link.sh
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          rc=0
+          {
+            echo "image_ref: $IMAGE"
+            docker run --rm --network none -v "$PWD/manylinux:/k:ro" "$IMAGE" sh /k/link.sh
+          } >"$RUNNER_TEMP/out/$NAME.txt" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/out/$NAME.txt"
+          exit "$rc"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: manylinux-${{ matrix.image }}
+          path: ${{ runner.temp }}/out

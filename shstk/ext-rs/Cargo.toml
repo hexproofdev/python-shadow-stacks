@@ -1,0 +1,12 @@
+[package]
+name = "pyprobe-rs"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "pyprobe_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = "0.30.1"

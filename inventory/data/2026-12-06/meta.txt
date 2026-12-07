@@ -1,0 +1,15 @@
+list=https://hugovk.github.io/top-pypi-packages/top-pypi-packages.min.json
+list_last_update=2026-12-01 06:58:41
+list_sha256=d502e930718526669932733ad284d921e2bcd6b315148c810382a9d20113c9e0
+projects_fed=15000
+readelf=GNU readelf version 2.46.1-1.fc44
+started_utc=2026-12-06T22:46:14Z
+ended_utc=2026-12-06T23:07:07Z
+wheel_rows=15000
+status_json-failed=4
+status_no-linux-binary-wheel=12832
+status_read=2148
+status_skipped-size=16
+objects=17118
+objects_marked=2125
+objects_unreadable=0
