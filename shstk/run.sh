@@ -8,7 +8,9 @@
 # 2. Builds of one C source with setuptools, with meson-python, and with meson-python and
 #    CFLAGS=-fcf-protection; the markupsafe, msgpack and greenlet wheels; greenlet from source.
 # 3. Each of those imported and called once in a fresh interpreter under every setting (lib.sh
-#    lists them), with and without a second thread already running.
+#    lists them), with and without a second thread already running. markupsafe and msgpack are
+#    imported twice: their extension module directly, and the package, which falls back to
+#    pure Python when the extension fails to load.
 #
 # PYTHON names the interpreter (default python3). It must itself be marked, or its processes
 # start without a shadow stack unless the setting on forces one. Needs gcc, binutils, the
@@ -87,8 +89,11 @@ imp meson-python-local "$V/bin/python" "$(so "$V" 'pyprobe_ms*.so')" "import pyp
 imp meson-python-local+CFLAGS "$C/bin/python" "$(so "$C" 'pyprobe_ms*.so')" "import pyprobe_ms" "pyprobe_ms.f()"
 imp markupsafe-wheel "$V/bin/python" "$(so "$V" '_speedups*.so')" "from markupsafe import _speedups" "import markupsafe; markupsafe.escape('<')"
 imp msgpack-wheel "$V/bin/python" "$(so "$V" '_cmsgpack*.so')" "from msgpack import _cmsgpack" "import msgpack; msgpack.packb(1)"
+# The same two wheels, imported as the package (see the header).
+imp markupsafe-package "$V/bin/python" "$(so "$V" '_speedups*.so')" "import markupsafe" "markupsafe.escape('<')" markupsafe._speedups
+imp msgpack-package "$V/bin/python" "$(so "$V" '_cmsgpack*.so')" "import msgpack" "msgpack.packb(1)" msgpack._cmsgpack
 imp greenlet-wheel "$V/bin/python" "$(so "$V" '_greenlet*.so')" "import greenlet" "$GL"
 imp greenlet-source "$G/bin/python" "$(so "$G" '_greenlet*.so')" "import greenlet" "$GL"
 
-coverage 8
+coverage 10
 finish "$failed" "$COVERED"

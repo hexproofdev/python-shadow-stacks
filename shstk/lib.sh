@@ -36,10 +36,12 @@ runwith() { # SETTING COMMAND...
 }
 
 # clean_env: a build here must see no compiler flags but the ones its script names, so the
-# caller's are unset, and named in the facts. Variables that change what is loaded or installed
-# are left alone and named. Names only: a value can hold a credential.
+# caller's are unset, and named in the facts. MSGPACK_PUREPYTHON is unset for the same reason:
+# it makes msgpack skip its extension, which a msgpack-package row would read as a fallback.
+# Variables that change what is loaded or installed are left alone and named. Names only: a
+# value can hold a credential.
 clean_env() {
-	for _v in CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX RUSTFLAGS CARGO_ENCODED_RUSTFLAGS; do
+	for _v in CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX RUSTFLAGS CARGO_ENCODED_RUSTFLAGS MSGPACK_PUREPYTHON; do
 		if env | grep -q "^$_v="; then
 			echo "env_unset=$_v"
 			unset "$_v"
@@ -110,7 +112,7 @@ py_facts() {
 		echo "interpreter_marked=yes"
 	else
 		PY_MARKED=no
-		echo "interpreter_marked=no: its processes start without a shadow stack unless a setting forces one; a row that reads ok-no-shstk tested nothing"
+		echo "interpreter_marked=no: its processes start without a shadow stack unless a setting forces one; a row that reads ok-no-shstk or ok-no-shstk-fallback tested nothing"
 	fi
 }
 
@@ -195,8 +197,10 @@ FEATDEF="def feat():
 # The second thread waits on an event nobody sets, so it is alive at the import and at the call.
 THREAD="import threading; threading.Thread(target=threading.Event().wait, daemon=True).start()"
 
-# pyrun SETTING PYTHON THREADS IMPORT CALL: run one case in a fresh interpreter: with THREADS=1 a
-# second thread is started first, then IMPORT, then CALL. Needs PYERR, a scratch file. Sets:
+# pyrun SETTING PYTHON THREADS IMPORT CALL [EXTENSION]: run one case in a fresh interpreter: with
+# THREADS=1 a second thread is started first, then IMPORT, then CALL. EXTENSION, if given, is the
+# dotted name of the extension module the package should have loaded; the case then also reports
+# whether that extension is in sys.modules after the call. Needs PYERR, a scratch file. Sets:
 #   RC     the exit status
 #   FEATS  the shadow-stack state before the import and after the call, or "-" if not reached
 #   ERRB   bytes written to stderr
@@ -205,6 +209,10 @@ THREAD="import threading; threading.Thread(target=threading.Event().wait, daemon
 #          ok-shstk-off         exit 0, with a shadow stack before the import and none after the
 #                               call: glibc switched it off
 #          ok-no-shstk          exit 0, with no shadow stack before the import
+#          any of those three with -fallback appended
+#                               exit 0 and EXTENSION was not loaded: the package fell back to
+#                               its pure-Python code instead
+#          extension-unread     exit 0, EXTENSION given, and the case printed no answer for it
 #          SIGSEGV at start     exit 139 before the interpreter ran the case
 #          SIGSEGV at import    exit 139 before the import returned
 #          SIGSEGV at call      exit 139 after the import returned
@@ -214,6 +222,8 @@ THREAD="import threading; threading.Thread(target=threading.Event().wait, daemon
 pyrun() {
 	_pre=pass
 	[ "$3" = 1 ] && _pre=$THREAD
+	_ext=pass
+	[ -n "${6:-}" ] && _ext="import sys; print('LOADED=' + ('yes' if '$6' in sys.modules else 'no'), flush=True)"
 	_po=$(runwith "$1" "$2" -c "
 $FEATDEF
 print('BEFORE=' + feat(), flush=True)
@@ -222,6 +232,7 @@ $4
 print('IMPORTED=' + feat(), flush=True)
 $5
 print('AFTER=' + feat(), flush=True)
+$_ext
 " 2>"$PYERR")
 	RC=$?
 	ERRB=$(wc -c <"$PYERR" | tr -d ' ')
@@ -234,6 +245,13 @@ print('AFTER=' + feat(), flush=True)
 		*shstk*) case $_fa in *shstk*) OC=ok ;; *) OC=ok-shstk-off ;; esac ;;
 		*) OC=ok-no-shstk ;;
 		esac
+		if [ -n "${6:-}" ]; then
+			case $(printf '%s\n' "$_po" | sed -n 's/^LOADED=//p' | head -n 1) in
+			yes) ;;
+			no) OC=$OC-fallback ;;
+			*) OC=extension-unread ;;
+			esac
+		fi
 	elif [ "$RC" -eq 139 ]; then
 		if [ -z "$_fb" ]; then
 			OC="SIGSEGV at start"
@@ -276,11 +294,11 @@ start_rows() {
 }
 row() { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$envname" "$@" "$CONTROL" >>"$res"; }
 so() { find "$1" -name "$2" -type f 2>/dev/null | sort | head -n 1; }
-imp() { # NAME PYTHON OBJECT IMPORT CALL
+imp() { # NAME PYTHON OBJECT IMPORT CALL [EXTENSION]
 	_im=$(marked "$3")
 	for _is in $SETTINGS; do
 		for _it in 0 1; do
-			pyrun "$_is" "$2" "$_it" "$4" "$5"
+			pyrun "$_is" "$2" "$_it" "$4" "$5" "${6:-}"
 			row import "$1" "$_im" "$_is" "$_it" "$RC" "$OC" "$FEATS" "$ERRB"
 		done
 	done
@@ -292,7 +310,7 @@ coverage() {
 	_want=$(($1 * $(echo $SETTINGS | wc -w) * 2))
 	_got=$(awk -F '\t' '$2 == "import" && !seen[$3, $5, $6]++' "$res" | wc -l | tr -d ' ')
 	_miss=$(awk -F '\t' '$2 == "import" && ($4 == "missing" || $4 == "unreadable") { print $3 }' "$res" | sort -u | tr '\n' ' ')
-	_none=$(awk -F '\t' '$2 == "import" && $8 == "ok-no-shstk"' "$res" | wc -l | tr -d ' ')
+	_none=$(awk -F '\t' '$2 == "import" && ($8 == "ok-no-shstk" || $8 == "ok-no-shstk-fallback")' "$res" | wc -l | tr -d ' ')
 	echo "cases=$_got expected=$_want objects_missing=${_miss:-none} ok_no_shstk_rows=$_none" >>"$facts"
 	COVERED=no
 	if [ "$_got" -eq "$_want" ] && [ -z "$_miss" ]; then COVERED=yes; fi

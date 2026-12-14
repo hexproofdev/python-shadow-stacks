@@ -8,7 +8,7 @@ Fedora plans to enable shadow stacks in Fedora 46 ([Change](https://fedoraprojec
 
 ## What the runs showed
 
-The workflow ran on 2026-12-07 and the inventory on 2026-12-06. The sections below say how each part works and where its files are.
+The workflow ran on 2026-12-07, the inventory on 2026-12-06, and the package rows on 2026-12-14. The sections below say how each part works and where its files are.
 
 ### An unmarked extension under each glibc setting
 
@@ -24,9 +24,15 @@ These are the cases on a host that enforces shadow stacks, with a marked interpr
 | `hwcaps-only` | refused, with or without a second thread | imported, shadow stack switched off; refused if a second thread was running |
 | `on` | imported, shadow stack stayed on | imported, shadow stack stayed on |
 
-"Refused" is the `ImportError` that ends `rebuild shared object with SHSTK support enabled`. The switch-off is silent: exit status 0 and nothing on stderr, in all 43 such cases. `on` does not refuse: the glibc manual says it "always turns on SHSTK regardless of whether SHSTK is enabled in the executable and its dependent shared libraries" ([manual](https://sourceware.org/glibc/manual/latest/html_node/Hardware-Capability-Tunables.html)).
+"Refused" is the `ImportError` that ends `rebuild shared object with SHSTK support enabled`. The switch-off is silent: exit status 0 and nothing on stderr, in all 43 such cases of the workflow run of 2026-12-07. `on` does not refuse: the glibc manual says it "always turns on SHSTK regardless of whether SHSTK is enabled in the executable and its dependent shared libraries" ([manual](https://sourceware.org/glibc/manual/latest/html_node/Hardware-Capability-Tunables.html)).
 
 The marked extensions, greenlet aside, imported and ran with the shadow stack on under every setting that starts one.
+
+### The extensions imported as packages
+
+The table above is of each extension module imported directly. An application imports the package instead. markupsafe 3.0.4 and msgpack 1.2.4 catch a failed import of their extension and use their pure-Python code. In the two Fedora 45 containers, with Fedora's glibc and with the test glibc, `import markupsafe` and `import msgpack` succeeded in all 12 cases where the direct import was refused (6 per glibc): exit status 0, nothing on stderr, the extension not loaded and the shadow stack still on (`ok-fallback`). In every other case the package did what the direct import did, including the cases where glibc switched the shadow stack off with the extension loaded (`ok-shstk-off`). A refusal therefore reaches the application as an `ImportError` only where nothing catches it. These two packages lose their compiled code instead, with nothing on stderr. Other packages with a fallback were not measured, and the Ubuntu 26.04 glibc was not run with these rows.
+
+The rows of `markupsafe-package` and `msgpack-package` were added after the workflow run of 2026-12-07, and its files do not have them. They come from `shstk/run.sh` as of the commit that added them, run on 2026-12-14 in the two Fedora 45 containers of the table above (Fedora's glibc 2.44-2.fc45, the test glibc 2.44.9000-99.fc45) on a host that enforces shadow stacks. The full rows of `run.sh` from that run, controls included, and the versions it installed are in `results/2026-12-14/`, without the facts files, which record the host.
 
 ### Crashes
 
@@ -63,7 +69,7 @@ The scripts answer three questions:
 
 | Script | What it does |
 |---|---|
-| `run.sh ENV OUTDIR` | Builds one C function as an extension three ways, installs three wheels from PyPI, and builds greenlet from source. Imports and calls each one under every setting. |
+| `run.sh ENV OUTDIR` | Builds one C function as an extension three ways, installs three wheels from PyPI, and builds greenlet from source. Imports and calls each one under every setting. Imports markupsafe and msgpack a second time, as packages. |
 | `pkgs.sh ENV OUTDIR` | Installs seven of Fedora's own RPM-built extensions and imports and calls each one under every setting, with the system `python3`. |
 | `rust.sh ENV OUTDIR` | Builds one Rust function as an extension twice, with the distribution's rustc and with upstream's stable rustc, and imports and calls each build under every setting. |
 
@@ -76,6 +82,7 @@ The objects, as the rows name them:
 | `meson-python-local` | the same function in `ext-ms`, built by meson-python, which does not |
 | `meson-python-local+CFLAGS` | `ext-ms` built with `CFLAGS=-fcf-protection` |
 | `markupsafe-wheel`, `msgpack-wheel`, `greenlet-wheel` | the wheels PyPI serves for this interpreter |
+| `markupsafe-package`, `msgpack-package` | the same two wheels, importing the package instead of its extension module; an outcome ending `-fallback` means the extension was not loaded |
 | `greenlet-source` | greenlet built from its source distribution, by setuptools |
 | `maturin-distro-rustc` | `ext-rs`, a PyO3 module built by maturin with `/usr/bin/rustc` |
 | `maturin-upstream-rustc` | `ext-rs` built with the stable toolchain that rustup installs |
@@ -111,6 +118,8 @@ The scripts install packages from the network with dnf, pip, cargo and rustup, a
 
 The control crashes on purpose, and the greenlet cases crash under some settings: about twenty processes in a run of the three scripts are killed by SIGSEGV. The kernel logs each such fault at emergency level, which a default rsyslog configuration writes to every logged-in terminal of the host. A container does not stop that, so run it where nobody else is logged in.
 
+Rootless Podman's default network needs the kernel's tun device. Where `/dev/net/tun` is missing, `podman run` fails with `Failed to open() /dev/net/tun: No such file or directory`. Add `--network host` to each `podman run` below. That shares the host's network with the container; the scripts use the network only to download packages.
+
 With Podman, from the top of a checkout, and Fedora's own glibc (`stock` in directory and job names):
 
 ```sh
@@ -136,7 +145,7 @@ podman run --rm -v "$PWD/shstk:/k:ro,z" -v "$PWD/out-copr:/o:z" -e PYTHON=python
 
 `results/2026-12-07/` holds the files of [workflow run 47725321564](https://github.com/hexproofdev/python-shadow-stacks/actions/runs/47725321564) on commit `1d86c6b`, one directory per job, as each job uploaded them. Two jobs first landed on a host that does not enforce shadow stacks, an Intel Xeon 6975P-C each time, and were re-run until their control was valid; their files are those of the last attempt. Every control here is valid.
 
-How many cases of each script started with a shadow stack:
+How many cases of each script started with a shadow stack (`run.sh` had 80 cases in that run; with the package rows it has 100):
 
 | Job | CPU | glibc | `run.sh` | `pkgs.sh` | `rust.sh` |
 |---|---|---|---|---|---|
@@ -162,12 +171,14 @@ The outcomes:
 | `ok` | exit 0, with a shadow stack before the import and after the call |
 | `ok-shstk-off` | exit 0, with a shadow stack before the import and none after the call: glibc switched it off |
 | `ok-no-shstk` | exit 0, with no shadow stack before the import. Expected under `off`, and under `unset` where the distribution enables none. Under another setting the interpreter is unmarked and the case did not test the object. |
+| `ok-fallback`, `ok-shstk-off-fallback`, `ok-no-shstk-fallback` | `ok`, `ok-shstk-off` or `ok-no-shstk` on a `-package` row in which the extension module was not loaded: the package fell back to its pure-Python code. On a `-package` row without the suffix the extension was loaded. The runs of 2026-12-14 produced only `ok-fallback`. |
+| `extension-unread` | a `-package` row with exit 0 that printed no answer for whether the extension was loaded |
 | `SIGSEGV at start`, `at import`, `at call`, `at exit` | killed before the case began, before the import returned, before the call returned, or after it |
 | `not-installed` | the module was not there to import |
 | `rc=N` | exit status N, with no `Error` line on stderr |
 | a line naming an `Error` | the last such line of stderr, directories removed. An `ImportError` that ends `rebuild shared object with SHSTK support enabled` is glibc refusing the object. |
 
-Three lines of the facts file need a word. `glibc_from_repo` is dnf's name for the repository glibc came from, which is a hash for Fedora's own. `ok_no_shstk_rows` counts every row that reads `ok-no-shstk`, the expected ones under `off` and `unset` included. `sysconfig_CFLAGS` is the whole of the flags the interpreter recorded for extension builds, as `sysconfig` gives them: CPython's own and the distribution's, in no fixed order and some repeated.
+Three lines of the facts file need a word. `glibc_from_repo` is dnf's name for the repository glibc came from, which is a hash for Fedora's own. `ok_no_shstk_rows` counts every row that reads `ok-no-shstk` or `ok-no-shstk-fallback`, the expected ones under `off` and `unset` included. `sysconfig_CFLAGS` is the whole of the flags the interpreter recorded for extension builds, as `sysconfig` gives them: CPython's own and the distribution's, in no fixed order and some repeated.
 
 ### What the scripts do not show
 
